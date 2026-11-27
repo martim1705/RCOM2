@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 struct url {
     char user[256];
@@ -8,19 +9,58 @@ struct url {
 };
 
 int parse_url(const char *input, struct url *u) {
-    char user_i[256];
-    char pass_i[256];
-    char host_i[256];
-    char path_i[256];
-    int inx = 0;
+    
+    const char *rest = input;
 
     // ftp://
-    if (!strncmp(input, "ftp://", 5)) {
-        inx = 6;
+    if (strncmp(rest, "ftp://", 6) != 0) return -1;
+    
+    
+    rest += 6;
+
+
+
+    const char *slash = strchr(rest, '/');
+    if (slash == NULL) return -1;
+
+    const char *at = strchr(rest, '@');
+
+    if (at != NULL && at > slash) at = NULL;
+
+    if (at == NULL) {
+        // no credentials
+        strcpy(u->user, "anonymous");
+        strcpy(u->pass, "anonymous");
+        // host
+        strncpy(u->host, rest, slash - rest);
+        u->host[slash - rest] = '\0';
+        
+
+        
     }
+    
+    else if (at != NULL && at < slash) {
 
-    // procurar pelo primeira @
-    char *p = strchr(input, '@');
+        const char *two_points = strchr(rest, ':');
 
-    return -1;
+        if (two_points == NULL || two_points > at) return -1;
+
+        strncpy(u->user, rest,two_points - rest);
+        
+        u->user[two_points - rest] = '\0';
+
+        strncpy(u->pass, two_points + 1, at - two_points - 1);
+        u->pass[at - two_points - 1] = '\0';
+        
+        strncpy(u->host, at + 1, slash - at -1);
+        u->host[slash - at -1] = '\0';
+    }
+ 
+    else return -1;
+    
+
+        //
+    strcpy(u->path, slash);
+
+    return 0;
 }
