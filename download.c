@@ -122,15 +122,32 @@ int main(int argc, char **argv) {
 
             // open data connection
 
-            datafd = connect_to(ip, SERVER_PORT);
+            datafd = connect_to(ip_data, port_data);
             if (datafd < 0) { 
-                printf("Erro: Connection to server cannot be established.\n");
-                close(datafd);
+                printf("Error: Connection to server cannot be established.\n");
+                close(sockfd);
                 return -1;
             }
-
-
         }
+
+        // receive code 150 
+        if (!strncmp(server_rsp, "150", 3)) {
+            // create and download file
+            FILE *fptr = fopen("output.txt", 'w');
+
+            if (fptr == NULL) {
+                printf("The file is not opened.");
+
+            }
+
+            // read buf with info
+            int bytes_read = 0; // continuar aqui!! 
+
+            // close download file
+            fclose(fptr);
+        }
+
+        // create download file
         if (!strcmp(buf, "QUIT\r\n")) {
             printf("Leaving...\n");
             break;
