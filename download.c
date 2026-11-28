@@ -12,7 +12,6 @@
 #include <string.h>
 
 #define SERVER_PORT 21
-// #define SERVER_ADDR "193.137.29.15"
 #define TRUE 1
 #define FALSE 0
 
@@ -36,7 +35,6 @@ int main(int argc, char **argv) {
     struct url u;
     char ip_data[64];
     int port_data;
-    // size_t bytes;
 
     /*URL parsing*/
 
@@ -111,14 +109,6 @@ int main(int argc, char **argv) {
             break;
         }
     }
-    /*send a string to the server
-    bytes = write(sockfd, buf, strlen(buf));
-    if (bytes > 0)
-        printf("Bytes escritos %ld\n", bytes);
-    else {
-        perror("write()");
-        exit(-1);
-    } */
 
     if (close(sockfd)<0) {
         perror("close()");
