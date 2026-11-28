@@ -17,6 +17,32 @@
 
 char server_rsp[1024];
 
+int connect_to(const char *ip, int port) {
+    
+    struct sockaddr_in server_addr;
+    int fd;
+
+    /*server address handling*/
+    bzero((char *) &server_addr, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_addr.s_addr = inet_addr(ip);    /*32 bit Internet address network byte ordered*/
+    server_addr.sin_port = htons(port);        /*server TCP port must be network byte ordered */
+
+    /*open a TCP socket*/
+    if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
+        perror("socket()");
+        return -1;
+    }
+    /*connect to the server*/
+    if (connect(fd,
+                (struct sockaddr *) &server_addr,
+                sizeof(server_addr)) < 0) {
+        perror("connect()");
+        return -1;
+    }
+    return fd;
+}
+
 int main(int argc, char **argv) {
 
     if (argc != 2) {
@@ -29,13 +55,12 @@ int main(int argc, char **argv) {
     }
 
     
-    int sockfd;
-    struct sockaddr_in server_addr;
     char buf[256];
     struct url u;
     char ip_data[64];
     int port_data;
-
+    int sockfd = -1; // control 
+    int datafd = -1; // data
     /*URL parsing*/
 
     if (parse_url(argv[1], &u)) {
@@ -51,23 +76,12 @@ int main(int argc, char **argv) {
         printf("IP address could not be __.\n");
         return -1;
     }
-    /*server address handling*/
-    bzero((char *) &server_addr, sizeof(server_addr));
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_addr.s_addr = inet_addr(ip);    /*32 bit Internet address network byte ordered*/
-    server_addr.sin_port = htons(SERVER_PORT);        /*server TCP port must be network byte ordered */
-
-    /*open a TCP socket*/
-    if ((sockfd = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
-        perror("socket()");
-        exit(-1);
-    }
-    /*connect to the server*/
-    if (connect(sockfd,
-                (struct sockaddr *) &server_addr,
-                sizeof(server_addr)) < 0) {
-        perror("connect()");
-        exit(-1);
+    
+    sockfd = connect_to(ip, SERVER_PORT);
+    if (sockfd < 0) { 
+        printf("Erro: Connection to server cannot be established.\n");
+        close(sockfd);
+        return -1;
     }
 
     ssize_t response = read(sockfd, server_rsp ,sizeof(server_rsp)-1);
@@ -100,9 +114,22 @@ int main(int argc, char **argv) {
         printf("%s", server_rsp);
 
         if (!strncmp(server_rsp, "227", 3)) {
+            
+            
             if (!parse_pasv(server_rsp, ip_data, &port_data)) {
                 printf("-> Data in %s:%d\n", ip_data, port_data);
             }
+
+            // open data connection
+
+            datafd = connect_to(ip, SERVER_PORT);
+            if (datafd < 0) { 
+                printf("Erro: Connection to server cannot be established.\n");
+                close(datafd);
+                return -1;
+            }
+
+
         }
         if (!strcmp(buf, "QUIT\r\n")) {
             printf("Leaving...\n");
