@@ -1,5 +1,6 @@
 #include "parse_url.h"
 #include "getip.h"
+#include "parse_pasv.h"
 
 #include <stdio.h>
 #include <sys/socket.h>
@@ -19,9 +20,9 @@ char server_rsp[1024];
 
 int main(int argc, char **argv) {
 
-    if (argc < 1 || argc > 2) {
-        printf("Correct format must have exactly 2 arguments.\n");
-        return 0;
+    if (argc != 2) {
+        printf("Usage: %s ftp://[user:pass@]host/path\n", argv[0]);
+        return -1;
     }
     if (strcmp(argv[0], "./download")) {
         printf("First argument must be: \"./download\"\n");
@@ -33,6 +34,8 @@ int main(int argc, char **argv) {
     struct sockaddr_in server_addr;
     char buf[256];
     struct url u;
+    char ip_data[64];
+    int port_data;
     // size_t bytes;
 
     /*URL parsing*/
@@ -98,6 +101,11 @@ int main(int argc, char **argv) {
         server_rsp[response] = '\0';
         printf("%s", server_rsp);
 
+        if (!strncmp(server_rsp, "227", 3)) {
+            if (!parse_pasv(server_rsp, ip_data, &port_data)) {
+                printf("-> Data in %s:%d\n", ip_data, port_data);
+            }
+        }
         if (!strcmp(buf, "QUIT\r\n")) {
             printf("Leaving...\n");
             break;
