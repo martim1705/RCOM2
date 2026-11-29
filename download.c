@@ -131,18 +131,29 @@ int main(int argc, char **argv) {
         }
 
         // receive code 150 
-        if (!strncmp(server_rsp, "150", 3)) {
+        if (!strncmp(server_rsp, "150", 3) || !strncmp(server_rsp, "125", 3)) {
             // create and download file
-            FILE *fptr = fopen("output.txt", 'w');
+            FILE *fptr = fopen("output.txt", "w");
 
             if (fptr == NULL) {
-                printf("The file is not opened.");
+                printf("The file is not opened.\n");
+                return -1;
 
             }
 
             // read buf with info
-            int bytes_read = 0; // continuar aqui!! 
+            ssize_t bytes_read = 0; 
+            char file_buffer[1024];
+            
+            while((bytes_read = read(datafd, file_buffer ,sizeof(file_buffer)-1))) {
+                if (bytes_read < 0) {
+                    printf("read(): Data could not be correctly read from the data connection.\n ");
+                    close(datafd);
 
+                    break; // tratar dos erros 
+                }
+                fwrite(file_buffer, sizeof(char), bytes_read, fptr);
+            }
             // close download file
             fclose(fptr);
         }
