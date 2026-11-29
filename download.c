@@ -136,29 +136,71 @@ int main(int argc, char **argv) {
             FILE *fptr = fopen("output.txt", "w");
 
             if (fptr == NULL) {
-                printf("The file is not opened.\n");
+                perror("fopen()");
+                close(datafd);
+                close(sockfd);
                 return -1;
-
             }
 
             // read buf with info
-            ssize_t bytes_read = 0; 
+            ssize_t bytes_read; 
             char file_buffer[1024];
-            
-            while((bytes_read = read(datafd, file_buffer ,sizeof(file_buffer)-1))) {
+            int failed = FALSE;
+
+            while((bytes_read = read(datafd, file_buffer ,sizeof(file_buffer))) > 0) {
+                
+                if (fwrite(file_buffer, 1, bytes_read, fptr) < (size_t) bytes_read) {
+                    perror("fwrite()");
+                    failed = TRUE;
+                    break;
+                }
                 if (bytes_read < 0) {
                     printf("read(): Data could not be correctly read from the data connection.\n ");
-                    close(datafd);
-
-                    break; // tratar dos erros 
+                    failed = TRUE; 
                 }
-                fwrite(file_buffer, sizeof(char), bytes_read, fptr);
-            }
-            // close download file
-            fclose(fptr);
-        }
 
-        // create download file
+                if (fclose(fptr) == EOF) {
+                    perror("fclose()");
+                    failed = TRUE;
+                }
+                
+                close(datafd);
+                datafd = -1;
+
+                if (failed) {
+                    printf("Error: file transfer failed.\n");
+                    remove("output.txt");
+                    close(sockfd);
+                    return -1;
+                }
+
+                response = read(sockfd, server_rsp, sizeof(server_rsp) - 1);
+                if (response <= 0) {
+                    perror("read()");
+                    close(sockfd);
+                    return -1;
+                }
+
+                server_rsp[response]= '\0';
+                printf("%s", server_rsp);
+
+                if (strncmp(server_rsp, "226", 3)) {
+                    printf("Error: server did not confirm the transfer (expected 226).\n");
+                    close(sockfd);
+                    return -1;
+                }
+                printf("Transfer complete.\n");
+            }
+            
+            
+        }
+        
+        // Transfer complete 
+        if (!strncmp(server_rsp, "226", 3)) {
+            printf("File transfer complete.\n");
+            printf("Closing data connection...\n");
+            close(datafd);
+        }
         if (!strcmp(buf, "QUIT\r\n")) {
             printf("Leaving...\n");
             break;
